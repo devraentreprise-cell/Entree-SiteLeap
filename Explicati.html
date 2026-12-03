@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Passer au Niveau 2</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color:#0A0A0A;;
+      color: #0A0A0A;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .bg-wrapper {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-color: #0A0A0A;
+      overflow: hidden;
+    }
+
+    .bg-image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      opacity: 1;
+      transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .bg-image.loading {
+      opacity: 0;
+    }
+
+    .bg-loader {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(110deg, #111827 30%, #1f2937 50%, #111827 70%);
+      background-size: 200% 100%;
+      animation: bgShimmer 1.6s linear infinite;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .bg-loader.visible {
+      opacity: 1;
+    }
+
+    .bg-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(16, 185, 129, 0.2);
+      border-top-color: #10b981;
+      animation: bgSpin 0.8s linear infinite;
+    }
+
+    @keyframes bgShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    @keyframes bgSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    main {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .progress-container {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+      padding: 20px 24px 0 24px;
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      flex-shrink: 0;
+    }
+
+    .progress-bar {
+      height: 4px;
+      flex: 1;
+      background-color: rgba(16, 185, 129, 0.25);
+      border-radius: 99px;
+      transition: background-color 0.35s ease;
+    }
+
+    .progress-bar.active {
+      background-color: #10b981;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      overflow: hidden;
+      padding: 0 24px;
+    }
+
+    .step-content {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      top: 50%;
+      transform: translate(60px, 0);
+      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    .step-content > * {
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .step-content.active {
+      transform: translate(0, 0);
+      pointer-events: auto;
+    }
+
+    .step-content.active > * {
+      opacity: 1;
+    }
+
+    .step-content.leaving {
+      transform: translate(-60px, 0);
+      pointer-events: none;
+    }
+
+    .step-content.leaving > * {
+      opacity: 0;
+    }
+
+    h1 {
+      font-size: clamp(28px, 5.2vw, 42px);
+      font-weight: 900;
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+      margin-bottom: 16px;
+      text-shadow:
+        0 2px 4px rgba(0, 0, 0, 0.55),
+        0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    h1 strong {
+      color: #10b981;
+    }
+
+    p {
+      font-size: clamp(17px, 2.5vw, 20px);
+      font-weight: 600;
+      line-height: 1.6;
+      color: #ffffff;
+      margin-bottom: 16px;
+      text-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.6),
+        0 3px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    p strong {
+      color: #10b981;
+      font-weight: 800;
+    }
+
+    .glass-block {
+      background-color: rgba(17, 24, 39, 0.32);
+      backdrop-filter: blur(18px) saturate(120%);
+      -webkit-backdrop-filter: blur(18px) saturate(120%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 16px 20px;
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      margin-bottom: 16px;
+    }
+
+    .glass-block p {
+      margin-bottom: 12px;
+      text-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.6),
+        0 3px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .glass-block p:last-child {
+      margin-bottom: 0;
+    }
+
+    .glass-block p strong {
+      color: #10b981;
+      font-weight: 800;
+    }
+
+    .sim-note {
+      display: block;
+      text-align: center;
+      font-size: clamp(13px, 1.9vw, 15px);
+      font-weight: 500;
+      color: #ffffff;
+      margin-top: 4px;
+    }
+
+    #step-1 {
+      top: auto;
+      bottom: 110px;
+      padding-top: 0;
+    }
+
+    #step-2 {
+      top: 14px;
+      bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .phone-stage {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .phone-frame {
+      position: relative;
+      width: min(296px, 82vw);
+      height: 100%;
+      max-height: 465px;
+      min-height: 290px;
+      background: #0b0f19;
+      border-radius: 38px;
+      padding: 9px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.65),
+        0 0 0 1.5px rgba(255, 255, 255, 0.22),
+        inset 0 0 0 2px #1f2937;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-frame::before {
+      content: "";
+      position: absolute;
+      left: -3px;
+      top: 84px;
+      width: 3px;
+      height: 32px;
+      background: #374151;
+      border-radius: 2px 0 0 2px;
+      box-shadow: 0 44px 0 #374151;
+    }
+
+    .phone-frame::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      top: 102px;
+      width: 3px;
+      height: 48px;
+      background: #374151;
+      border-radius: 0 2px 2px 0;
+    }
+
+    .phone-screen {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      background: #fafaf8;
+      border-radius: 30px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-notch {
+      position: absolute;
+      top: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 82px;
+      height: 18px;
+      background: #0b0f19;
+      border-radius: 99px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 7px;
+    }
+
+    .phone-notch::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #1e293b;
+      box-shadow: inset 0 0 1px #38bdf8;
+    }
+
+    .phone-statusbar {
+      height: 28px;
+      padding: 6px 16px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: #1a1a1a;
+      background: rgba(250, 250, 248, 0.92);
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .phone-browser-bar {
+      margin: 4px 10px 6px;
+      padding: 5px 10px;
+      background: #efede7;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #4b4b45;
+      flex-shrink: 0;
+    }
+
+    .phone-browser-bar svg {
+      width: 10px;
+      height: 10px;
+      fill: #10b981;
+      flex-shrink: 0;
+    }
+
+    .phone-site-body {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      background: #fafaf8;
+      color: #1a1a1a;
+      padding-bottom: 118px;
+    }
+
+    .phone-site-body::-webkit-scrollbar {
+      display: none;
+    }
+
+    .mini-hero {
+      padding: 22px 14px 20px;
+      background:
+        linear-gradient(rgba(250, 250, 248, 0.58), rgba(250, 250, 248, 0.94)),
+        url('https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=900&q=80') center/cover no-repeat;
+      text-align: center;
+    }
+
+    .mini-hero .mini-tag {
+      display: block;
+      font-size: 7.5px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #b07d4a;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .mini-hero h2 {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #1a1a1a;
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+
+    .mini-hero p {
+      font-size: 9.5px;
+      font-weight: 400;
+      color: #5a5a52;
+      line-height: 1.45;
+      margin-bottom: 0;
+      text-shadow: none;
+    }
+
+    .mini-section {
+      padding: 14px 14px;
+    }
+
+    .mini-section img {
+      width: 100%;
+      height: 86px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .mini-section h3 {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 4px;
+    }
+
+    .mini-section p {
+      font-size: 9px;
+      font-weight: 400;
+      color: #5a5a52;
+      line-height: 1.45;
+      margin-bottom: 6px;
+      text-shadow: none;
+    }
+
+    .mini-link {
+      display: inline-block;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #b07d4a;
+      text-decoration: none;
+      border-bottom: 1px solid #b07d4a;
+      padding-bottom: 1px;
+    }
+
+    .mini-gallery {
+      padding: 4px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mini-gallery img {
+      width: 100%;
+      height: 76px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .mini-site-footer {
+      text-align: center;
+      padding: 14px 10px;
+      color: #8a8a80;
+      font-size: 8px;
+      border-top: 1px solid #e6e4de;
+      background: #ffffff;
+    }
+
+    .mini-install-banner {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      background: #ffffff;
+      border: 1px solid #e6e4de;
+      border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 25;
+      transform: translateX(115%);
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        transform 0.75s cubic-bezier(.22, 1, .36, 1),
+        opacity 0.5s ease;
+    }
+
+    .mini-install-banner.show {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .mini-banner-top {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .mini-banner-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid #eeece6;
+    }
+
+    .mini-banner-text {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .mini-banner-text strong {
+      display: block;
+      font-size: 11px;
+      color: #1a1a1a;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .mini-banner-text span {
+      display: block;
+      font-size: 9.5px;
+      color: #6b6b62;
+      margin-top: 1px;
+    }
+
+    .mini-banner-actions {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .mini-btn-install,
+    .mini-btn-cancel {
+      flex: 1;
+      height: 27px;
+      padding: 0 8px;
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .mini-btn-install {
+      background: #b07d4a;
+      color: #ffffff;
+    }
+
+    .mini-btn-cancel {
+      background: #ffffff;
+      color: #6b6b62;
+      border: 1px solid #d8d5cc;
+    }
+
+    .mini-sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 28;
+    }
+
+    .mini-sheet-backdrop.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .mini-install-sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #ffffff;
+      border-radius: 18px 18px 0 0;
+      box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.24);
+      padding: 8px 14px 12px;
+      z-index: 29;
+      display: flex;
+      flex-direction: column;
+      transform: translateY(100%);
+      transition: transform 0.45s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    .mini-install-sheet.show {
+      transform: translateY(0);
+    }
+
+    .mini-sheet-handle {
+      width: 30px;
+      height: 3.5px;
+      background: #d8d5cc;
+      border-radius: 3px;
+      margin: 0 auto 6px;
+    }
+
+    .mini-sheet-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #eeece6;
+    }
+
+    .mini-sheet-close {
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border-radius: 50%;
+      background: #f4f2ec;
+      color: #6b6b62;
+      font-size: 9px;
+      flex: 0 0 auto;
+    }
+
+    .mini-sheet-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .mini-sheet-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      object-fit: cover;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+      flex-shrink: 0;
+    }
+
+    .mini-sheet-title {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1a1a1a;
+      line-height: 1.2;
+    }
+
+    .mini-sheet-url {
+      font-size: 9.5px;
+      color: #b07d4a;
+      font-weight: 600;
+    }
+
+    .mini-sheet-stats {
+      display: flex;
+      justify-content: space-around;
+      padding: 7px 0;
+      border-top: 1px solid #eeece6;
+      border-bottom: 1px solid #eeece6;
+      margin-bottom: 8px;
+    }
+
+    .mini-sheet-stat {
+      text-align: center;
+    }
+
+    .mini-sheet-stat strong {
+      display: block;
+      font-size: 10px;
+      color: #1a1a1a;
+    }
+
+    .mini-sheet-stat span {
+      display: block;
+      font-size: 8px;
+      color: #8a8a80;
+    }
+
+    .mini-sheet-desc {
+      font-size: 9px;
+      font-weight: 400;
+      color: #5a5a52;
+      line-height: 1.4;
+      margin-bottom: 10px;
+      text-shadow: none;
+    }
+
+    .mini-sheet-install-btn {
+      width: 100%;
+      height: 32px;
+      padding: 0 12px;
+      background: #01875f;
+      color: #ffffff;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      flex: 0 0 auto;
+    }
+
+    .mini-sheet-install-btn.installed {
+      background: #ffffff;
+      color: #01875f;
+      box-shadow: inset 0 0 0 1.5px #01875f;
+    }
+
+    .step3-bottom-block {
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .step3-bottom-block .glass-block {
+      margin-bottom: 0;
+    }
+
+    #step-3 {
+      top: auto;
+      bottom: 12px;
+    }
+
+    .presence-highlight {
+      display: block;
+      text-align: center;
+      color: #10b981;
+      margin-top: 4px;
+    }
+
+    .logo-block-fixed {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 16px;
+      z-index: 15;
+      display: none;
+      padding: 0 24px;
+      text-align: center;
+    }
+
+    .logo-block-fixed.visible {
+      display: block;
+    }
+
+    .logo-block-fixed > * {
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .logo-block-fixed.visible > * {
+      opacity: 1;
+    }
+
+    .logo-label-fixed {
+      font-size: clamp(17px, 2.5vw, 20px);
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.55;
+      margin-bottom: 14px;
+      text-align: center;
+      text-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.6),
+        0 3px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .logo-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .logo-item {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: transparent;
+      padding: 0;
+    }
+
+    .logo-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    footer {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      border-top: 1px solid #e5e7eb;
+      background-color: #fafafa;
+      padding: 12px 24px;
+      flex-shrink: 0;
+    }
+
+    .footer-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      align-items: stretch;
+      gap: 16px;
+    }
+
+    footer button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      outline: none;
+      flex: 1 1 0;
+      min-width: 0;
+      height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      white-space: nowrap;
+      position: relative;
+    }
+
+    .btn-prev {
+      background-color: #ffffff;
+      color: #111827;
+      border: 1px solid #e5e7eb;
+    }
+
+    .btn-prev .arrow {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      margin-right: 6px;
+    }
+
+    .btn-next {
+      background-color: #10b981;
+      color: #ffffff;
+    }
+
+    .btn-next .arrow-right {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      margin-left: 6px;
+    }
+
+    .btn-prev.hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .btn-next.loading .btn-next-label,
+    .btn-next.loading .arrow-right {
+      visibility: hidden;
+    }
+
+    .btn-next.loading::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      margin: -9px 0 0 -9px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      animation: btnSpin 0.7s linear infinite;
+    }
+
+    .btn-next.loading {
+      pointer-events: none;
+    }
+
+    @keyframes btnSpin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-wrapper">
+    <div class="bg-loader" id="bgLoader">
+      <div class="bg-spinner"></div>
+    </div>
+    <img class="bg-image" id="bgImage" src="https://res.cloudinary.com/y3gzwdz9/image/upload/v1794961353/ph9oqvc0pbhyfgzlyue3.png" alt="Illustration de fond">
+  </div>
+
+  <main>
+    <div class="progress-container">
+      <div class="progress-bar active"></div>
+      <div class="progress-bar"></div>
+      <div class="progress-bar"></div>
+    </div>
+
+    <div class="stage">
+
+      <!-- ÉCRAN 1 -->
+      <section class="step-content active" id="step-1">
+        <div class="glass-block">
+          <p><strong>Au niveau 2 :</strong> un site web, en plus de se consulter en ligne, peut <strong>s'installer sur le téléphone</strong> comme une vraie application mobile.</p>
+        </div>
+      </section>
+
+      <!-- ÉCRAN 2 -->
+      <section class="step-content" id="step-2">
+        <div class="phone-stage">
+          <div class="phone-frame">
+            <div class="phone-screen">
+              <div class="phone-notch"></div>
+
+              <div class="phone-statusbar">
+                <span>9:41</span>
+                <span>5G • 100%</span>
+              </div>
+
+              <div class="phone-browser-bar">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 5a3 3 0 1 1 6 0v3H9V7z"/></svg>
+                <span>atelier-lumen.fr</span>
+              </div>
+
+              <div class="phone-site-body">
+                <div class="mini-hero">
+                  <span class="mini-tag">Architecture d'intérieur</span>
+                  <h2>Des espaces pensés pour vivre mieux</h2>
+                  <p>Atelier Lumen conçoit des intérieurs lumineux, durables et sur mesure, où chaque détail a un sens.</p>
+                </div>
+
+                <div class="mini-section">
+                  <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600&q=80" alt="Salon lumineux">
+                  <h3>Un design qui respire</h3>
+                  <p>Nous travaillons la lumière naturelle, les matières nobles et les volumes ouverts pour créer des lieux apaisants et intemporels.</p>
+                  <span class="mini-link">Découvrir nos projets</span>
+                </div>
+
+                <div class="mini-section">
+                  <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600&q=80" alt="Cuisine moderne">
+                  <h3>Sur mesure, de A à Z</h3>
+                  <p>De la première esquisse à la livraison, nous accompagnons chaque client avec exigence, écoute et précision artisanale.</p>
+                  <span class="mini-link">Prendre rendez-vous</span>
+                </div>
+
+                <div class="mini-gallery">
+                  <img src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=600&q=80" alt="Projet 1">
+                  <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=600&q=80" alt="Projet 2">
+                  <img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=600&q=80" alt="Projet 3">
+                </div>
+
+                <div class="mini-site-footer">
+                  © 2025 Atelier Lumen — Tous droits réservés.
+                </div>
+              </div>
+
+              <div class="mini-install-banner" id="miniInstallBanner">
+                <div class="mini-banner-top">
+                  <img class="mini-banner-logo" src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&q=80" alt="Logo Atelier Lumen">
+                  <div class="mini-banner-text">
+                    <strong>Atelier Lumen</strong>
+                    <span>Installer le site web (1,2 Mo)</span>
+                  </div>
+                </div>
+                <div class="mini-banner-actions">
+                  <button type="button" class="mini-btn-install" id="miniBtnInstall">Installer</button>
+                  <button type="button" class="mini-btn-cancel" id="miniBtnCancel">Annuler</button>
+                </div>
+              </div>
+
+              <div class="mini-sheet-backdrop" id="miniSheetBackdrop"></div>
+              <div class="mini-install-sheet" id="miniInstallSheet">
+                <div class="mini-sheet-handle"></div>
+                <div class="mini-sheet-topbar">
+                  <button type="button" class="mini-sheet-close" id="miniSheetClose" aria-label="Fermer">✕</button>
+                </div>
+                <div class="mini-sheet-header">
+                  <img class="mini-sheet-icon" src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=200&q=80" alt="Icône Atelier Lumen">
+                  <div>
+                    <div class="mini-sheet-title">Atelier Lumen</div>
+                    <div class="mini-sheet-url">atelier-lumen.fr</div>
+                  </div>
+                </div>
+                <div class="mini-sheet-stats">
+                  <div class="mini-sheet-stat">
+                    <strong>2.1</strong>
+                    <span>Version</span>
+                  </div>
+                  <div class="mini-sheet-stat">
+                    <strong>1,2 Mo</strong>
+                    <span>Taille</span>
+                  </div>
+                  <div class="mini-sheet-stat">
+                    <strong>Nov. 2025</strong>
+                    <span>Mise à jour</span>
+                  </div>
+                </div>
+                <p class="mini-sheet-desc">
+                  Parcourez des réalisations soigneusement sélectionnées, explorez matières, couleurs et mobilier, et suivez l'avancée de vos projets d'architecture d'intérieur.
+                </p>
+                <button type="button" class="mini-sheet-install-btn" id="miniSheetInstallBtn">Installer</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step3-bottom-block">
+          <div class="glass-block">
+            <p>Et l'installation se fait depuis le site web lui-même à partir d'une <strong>bannière d'installation</strong>.<br><span class="sim-note">(ce téléphone est une simulation)</span></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ÉCRAN 3 -->
+      <section class="step-content" id="step-3">
+        <h1>
+          La différence entre les deux niveaux c'est :
+          <span class="presence-highlight">“ la présence ”</span>
+        </h1>
+        <div class="glass-block">
+          <p>Une personne avec l'icône d'un site sur son téléphone est un utilisateur qui revient <strong>plus facilement</strong> et donc <strong>régulièrement</strong>.<br>Ce qui fait du niveau 2 <strong>une priorité</strong> pour le retour des <strong>clients</strong> sur un site web.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="logo-block-fixed" id="logoBlock">
+      <div class="logo-label-fixed"><u>C'est déjà le cas des sites ci-dessous.</u></div>
+      <div class="logo-row">
+        <div class="logo-item"><img src="https://cdn.simpleicons.org/x/ffffff" alt="X"></div>
+        <div class="logo-item"><img src="https://cdn.simpleicons.org/spotify/1ed760" alt="Spotify"></div>
+        <div class="logo-item"><img src="https://img.icons8.com/color/96/pinterest.png" alt="Pinterest"></div>
+        <div class="logo-item"><img src="https://img.icons8.com/color/96/amazon.png" alt="Amazon"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <button class="btn-prev hidden" id="prevBtn" onclick="changeStep(-1)"><span class="arrow">←</span>Retour</button>
+      <button class="btn-next" id="nextBtn" onclick="changeStep(1)">
+        <span class="btn-next-label">Suivant</span><span class="arrow-right">→</span>
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    let currentStep = 1;
+    const totalSteps = 3;
+    const FINAL_URL = "https://siteleap-two.netlify.app/#creer";
+
+    const stepBackgrounds = {
+      1: "https://res.cloudinary.com/y3gzwdz9/image/upload/v1794961353/ph9oqvc0pbhyfgzlyue3.png",
+      3: "https://res.cloudinary.com/y3gzwdz9/image/upload/v1794963020/cw4umwpttfaqxkt4ujxj.png"
+    };
+
+    const loadedImages = new Set();
+    let loadRequestId = 0;
+
+    const bgImage = document.getElementById('bgImage');
+    const bgLoader = document.getElementById('bgLoader');
+    const logoBlock = document.getElementById('logoBlock');
+    const nextBtn = document.getElementById('nextBtn');
+
+    const miniSiteBody = document.querySelector('.phone-site-body');
+    const miniBanner = document.getElementById('miniInstallBanner');
+    const miniBtnInstall = document.getElementById('miniBtnInstall');
+    const miniBtnCancel = document.getElementById('miniBtnCancel');
+    const miniSheet = document.getElementById('miniInstallSheet');
+    const miniBackdrop = document.getElementById('miniSheetBackdrop');
+    const miniSheetClose = document.getElementById('miniSheetClose');
+    const miniSheetInstallBtn = document.getElementById('miniSheetInstallBtn');
+    let bannerTimer = null;
+    let installTimer = null;
+    let miniInstallState = 'idle';
+
+    // ---- Compteur ENTREE : au chargement de la page ----
+    fetch('/.netlify/functions/compter-entree').catch(() => {});
+
+    if (bgImage.complete && bgImage.naturalWidth > 0) {
+      loadedImages.add(stepBackgrounds[1]);
+    } else {
+      bgImage.classList.add('loading');
+      bgLoader.classList.add('visible');
+      bgImage.onload = () => {
+        loadedImages.add(stepBackgrounds[1]);
+        bgImage.classList.remove('loading');
+        bgLoader.classList.remove('visible');
+      };
+    }
+
+    Object.values(stepBackgrounds).forEach((url) => {
+      const preloader = new Image();
+      preloader.onload = () => loadedImages.add(url);
+      preloader.src = url;
+    });
+
+    function updateBackgroundImage(step) {
+      const targetUrl = stepBackgrounds[step];
+
+      if (!targetUrl) {
+        bgLoader.classList.remove('visible');
+        bgImage.classList.add('loading');
+        return;
+      }
+
+      if (bgImage.src === targetUrl) {
+        bgLoader.classList.remove('visible');
+        bgImage.classList.remove('loading');
+        return;
+      }
+
+      const currentRequestId = ++loadRequestId;
+
+      if (loadedImages.has(targetUrl)) {
+        bgLoader.classList.remove('visible');
+        bgImage.classList.remove('loading');
+        bgImage.src = targetUrl;
+        return;
+      }
+
+      bgImage.classList.add('loading');
+      bgLoader.classList.add('visible');
+
+      const imgLoader = new Image();
+      imgLoader.onload = () => {
+        loadedImages.add(targetUrl);
+        if (currentRequestId !== loadRequestId) return;
+        bgImage.src = targetUrl;
+        bgImage.classList.remove('loading');
+        bgLoader.classList.remove('visible');
+      };
+
+      imgLoader.onerror = () => {
+        if (currentRequestId !== loadRequestId) return;
+        bgLoader.classList.remove('visible');
+      };
+
+      imgLoader.src = targetUrl;
+    }
+
+    function updateProgressBars() {
+      const bars = document.querySelectorAll('.progress-bar');
+      bars.forEach((bar, index) => {
+        if (index < currentStep) {
+          bar.classList.add('active');
+        } else {
+          bar.classList.remove('active');
+        }
+      });
+    }
+
+    function updateLogoVisibility() {
+      if (currentStep === 1) {
+        logoBlock.classList.add('visible');
+      } else {
+        logoBlock.classList.remove('visible');
+      }
+    }
+
+    function resetPhoneDemo() {
+      clearTimeout(bannerTimer);
+      clearTimeout(installTimer);
+      miniInstallState = 'idle';
+      if (miniSiteBody) miniSiteBody.scrollTop = 0;
+      miniBanner.classList.remove('show');
+      miniSheet.classList.remove('show');
+      miniBackdrop.classList.remove('show');
+      miniSheetInstallBtn.disabled = false;
+      miniSheetInstallBtn.classList.remove('installed');
+      miniSheetInstallBtn.textContent = 'Installer';
+    }
+
+    function handlePhoneDemo(step) {
+      resetPhoneDemo();
+      if (step === 2) {
+        bannerTimer = setTimeout(() => {
+          miniBanner.classList.add('show');
+        }, 550);
+      }
+    }
+
+    function startSheetInstallation() {
+      clearTimeout(installTimer);
+      miniInstallState = 'installing';
+      miniSheetInstallBtn.disabled = true;
+      miniSheetInstallBtn.classList.remove('installed');
+      miniSheetInstallBtn.textContent = 'Installation…';
+
+      installTimer = setTimeout(() => {
+        miniInstallState = 'installed';
+        miniSheetInstallBtn.disabled = false;
+        miniSheetInstallBtn.classList.add('installed');
+        miniSheetInstallBtn.textContent = 'Installation réussie';
+      }, 1500);
+    }
+
+    function closeMiniSheetAndBanner() {
+      clearTimeout(installTimer);
+      miniSheet.classList.remove('show');
+      miniBackdrop.classList.remove('show');
+      miniBanner.classList.remove('show');
+    }
+
+    miniBtnCancel.addEventListener('click', () => {
+      miniBanner.classList.remove('show');
+    });
+
+    miniBtnInstall.addEventListener('click', () => {
+      miniSheet.classList.add('show');
+      miniBackdrop.classList.add('show');
+      startSheetInstallation();
+    });
+
+    miniSheetClose.addEventListener('click', closeMiniSheetAndBanner);
+    miniBackdrop.addEventListener('click', closeMiniSheetAndBanner);
+
+    miniSheetInstallBtn.addEventListener('click', () => {
+      if (miniInstallState === 'installed') {
+        closeMiniSheetAndBanner();
+      }
+    });
+
+    function changeStep(direction) {
+      // Dernier écran → compteur SORTIE + spinner + redirection
+      if (currentStep === totalSteps && direction === 1) {
+        if (nextBtn.classList.contains('loading')) return;
+        nextBtn.classList.add('loading');
+
+        // Incrémente le compteur sortie puis redirige (même si le fetch échoue)
+        fetch('/.netlify/functions/compter-sortie')
+          .catch(() => {})
+          .finally(() => {
+            window.location.href = FINAL_URL;
+          });
+        return;
+      }
+
+      const oldStep = document.getElementById(`step-${currentStep}`);
+      currentStep += direction;
+      const newStep = document.getElementById(`step-${currentStep}`);
+
+      oldStep.classList.add('leaving');
+      oldStep.classList.remove('active');
+
+      newStep.classList.remove('leaving');
+
+      void newStep.offsetWidth;
+      newStep.classList.add('active');
+
+      setTimeout(() => {
+        oldStep.classList.remove('leaving');
+      }, 500);
+
+      updateBackgroundImage(currentStep);
+      updateProgressBars();
+      updateLogoVisibility();
+      handlePhoneDemo(currentStep);
+
+      const prevBtn = document.getElementById('prevBtn');
+      if (currentStep === 1) {
+        prevBtn.classList.add('hidden');
+      } else {
+        prevBtn.classList.remove('hidden');
+      }
+    }
+
+    // Init au chargement
+    updateProgressBars();
+    updateLogoVisibility();
+    handlePhoneDemo(currentStep);
+  </script>
+
+</body>
+</html>
