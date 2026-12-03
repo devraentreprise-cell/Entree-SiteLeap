@@ -926,7 +926,7 @@
       <!-- ÉCRAN 1 -->
       <section class="step-content active" id="step-1">
         <div class="glass-block">
-          <p><strong>Au niveau 2 :</strong> un site web, en plus de se consulter en ligne, peut <strong>s'installer sur le téléphone</strong> comme une vraie application mobile.</p>
+          <p><strong>Au niveau 2</strong>, un site web, en plus de se consulter en ligne, peut <strong>s'installer sur le téléphone</strong> comme une vraie application mobile.</p>
         </div>
       </section>
 
@@ -1097,6 +1097,14 @@
     let bannerTimer = null;
     let installTimer = null;
     let miniInstallState = 'idle';
+
+    // ---- Correctif : quand on revient sur la page via le bouton "Retour"
+    // natif du navigateur (bfcache), le fetch précédent a été interrompu
+    // et la classe "loading" est restée collée sur le bouton Suivant.
+    // On la retire dans tous les cas de restauration.
+    window.addEventListener('pageshow', () => {
+      nextBtn.classList.remove('loading');
+    });
 
     // ---- Compteur ENTREE : au chargement de la page ----
     fetch('/.netlify/functions/compter-entree').catch(() => {});
